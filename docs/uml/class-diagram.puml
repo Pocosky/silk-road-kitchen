@@ -1,0 +1,118 @@
+@startuml
+title Silk Road Kitchen - UML Class Diagram
+skinparam backgroundColor #FDF8F0
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #FFFCF7
+  ArrowColor #2C1810
+  BorderColor #2C1810
+  HeaderBackgroundColor #B45309
+  HeaderFontColor #FDF8F0
+}
+skinparam enum {
+  BackgroundColor #FEEECD
+  BorderColor #B45309
+}
+
+enum BookingStatus {
+  requested
+  confirmed
+  cancelled
+}
+
+enum KitchenStatus {
+  None
+  Queued
+  Preparing
+  Ready
+  Served
+}
+
+enum TableStatus {
+  Available
+  Reserved
+  Maintenance
+}
+
+class Customer {
+  +name: String
+  +phone: String
+  +notes: String?
+  +isValidContact(): bool
+}
+
+class Booking {
+  +id: String
+  +confirmationCode: String
+  +date: Date
+  +time: Time
+  +guests: int
+  +status: BookingStatus
+  +kitchenStatus: KitchenStatus
+  +createdAt: DateTime
+  +confirm(): void
+  +cancel(): void
+}
+
+class Table {
+  +id: String
+  +number: int
+  +seats: int
+  +zone: TableZone
+  +status: TableStatus
+  +isFree(date: Date, time: Time): bool
+}
+
+class PreOrder {
+  +submittedAt: DateTime
+  +notes: String?
+  +total(): int
+  +prepTimeMinutes(): int
+  +kitchenStartTime(arrival: Time): Time
+  +hasTwoHourNotice(): bool
+}
+
+class OrderItem {
+  +quantity: int
+  +unitPriceUzs: int
+  +prepTimeMinutes: int
+  +subtotal(): int
+}
+
+class MenuItem {
+  +id: String
+  +name: String
+  +category: MenuCategory
+  +priceUzs: int
+  +prepTimeMinutes: int
+  +ingredients: String[]
+  +isSignature: bool
+}
+
+class BookingEngine <<service>> {
+  +isTableAvailable(t, d, slot, list): bool
+  +getAvailableTables(...): Table[]
+  +getSuggestedSlots(...): String[]
+  +calcPreOrderSummary(...): PreOrderSummary
+  +hasTwoHourNotice(dateISO, slot): bool
+  +generateConfirmationCode(): String
+}
+
+Customer "1" -- "0..*" Booking : makes >
+Booking "0..*" -- "1" Table : reserves >
+Booking "1" *-- "0..1" PreOrder : has >
+PreOrder "1" *-- "1..*" OrderItem : contains >
+OrderItem "0..*" --> "1" MenuItem : references >
+
+Booking ..> BookingStatus
+Booking ..> KitchenStatus
+Table ..> TableStatus
+BookingEngine ..> Booking : <<validates>>
+BookingEngine ..> PreOrder : <<computes>>
+
+note bottom of PreOrder
+  MVP Mapping (src/types/models.ts):
+  Table -> DiningTable, Customer -> GuestInfo, OrderItem -> PreOrderItem.
+  PreOrder fields are embedded on Booking for flat AsyncStorage JSON arrays.
+end note
+@enduml

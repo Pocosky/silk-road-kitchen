@@ -1,0 +1,37 @@
+sequenceDiagram
+  autonumber
+  actor Guest as :Guest
+  participant App as :App
+  participant Service as :BookingService
+  participant Table as :Table
+  participant Kitchen as :Kitchen
+
+  Guest->>App: chooseSlot(date, time, guests)
+  App->>Service: findFreeTable(date, time, guests)
+
+  loop for each table with seats >= guests
+    Service->>Table: isFree(date, time)
+    Table-->>Service: bool (not Maintenance & |dt| >= 120m)
+  end
+
+  alt table found
+    Service-->>App: availableTables (best-fit sorted)
+    App-->>Guest: show available table(s)
+
+    loop for each dish added to pre-order
+      Guest->>App: addDish(menuItem, quantity)
+      App->>Service: calcPreOrderSummary(cart, menu, time)
+      Service-->>App: { totalUZS, prepTimeMins, kitchenStartAt }
+    end
+
+    Guest->>App: confirmBooking(name, phone, notes)
+    App->>Service: createBookingAndPreOrder(draft, cart)
+    Service->>Service: reCheckOverlap() & hasTwoHourNotice(), saveBookings()
+    Service->>Kitchen: sendPreOrder(items, qty, kitchenStartAt) [if preOrder]
+    Kitchen-->>Service: ticket queued (Queued -> Preparing -> Ready -> Served)
+    Service-->>App: Booking(SRK-XXXX, Confirmed)
+    App-->>Guest: show receipt (SRK-XXXX, ready time)
+  else no free table
+    Service-->>App: suggestAlternativeTimes(+/-1h, up to 3)
+    App-->>Guest: show alternative slots (cart kept)
+  end

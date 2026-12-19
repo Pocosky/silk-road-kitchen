@@ -1,0 +1,90 @@
+classDiagram
+  class Customer {
+    +String name
+    +String phone
+    +String notes
+    +isValidContact() bool
+  }
+  class Booking {
+    +String id
+    +String confirmationCode
+    +Date date
+    +Time time
+    +int guests
+    +BookingStatus status
+    +KitchenStatus kitchenStatus
+    +DateTime createdAt
+    +confirm() void
+    +cancel() void
+  }
+  class Table {
+    +String id
+    +int number
+    +int seats
+    +TableZone zone
+    +TableStatus status
+    +isFree(Date, Time) bool
+  }
+  class PreOrder {
+    +DateTime submittedAt
+    +String notes
+    +total() int
+    +prepTimeMinutes() int
+    +kitchenStartTime(Time) Time
+    +hasTwoHourNotice() bool
+  }
+  class OrderItem {
+    +int quantity
+    +int unitPriceUzs
+    +int prepTimeMinutes
+    +subtotal() int
+  }
+  class MenuItem {
+    +String id
+    +String name
+    +MenuCategory category
+    +int priceUzs
+    +int prepTimeMinutes
+    +String[] ingredients
+    +bool isSignature
+  }
+  class BookingStatus {
+    <<enumeration>>
+    requested
+    confirmed
+    cancelled
+  }
+  class KitchenStatus {
+    <<enumeration>>
+    None
+    Queued
+    Preparing
+    Ready
+    Served
+  }
+  class TableStatus {
+    <<enumeration>>
+    Available
+    Reserved
+    Maintenance
+  }
+  class BookingEngine {
+    <<service>>
+    +isTableAvailable() bool
+    +getAvailableTables() Table[]
+    +getSuggestedSlots() String[]
+    +calcPreOrderSummary() PreOrderSummary
+    +hasTwoHourNotice() bool
+    +generateConfirmationCode() String
+  }
+
+  Customer "1" -- "0..*" Booking : makes
+  Booking "0..*" -- "1" Table : reserves
+  Booking "1" *-- "0..1" PreOrder : has
+  PreOrder "1" *-- "1..*" OrderItem : contains
+  OrderItem "0..*" --> "1" MenuItem : references
+  Booking ..> BookingStatus
+  Booking ..> KitchenStatus
+  Table ..> TableStatus
+  BookingEngine ..> Booking : validates
+  BookingEngine ..> PreOrder : computes

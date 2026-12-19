@@ -1,0 +1,16 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "./**/*.ts",
+    "../src/services/bookingEngine.ts",
+    "../src/types/models.ts"
+  ],
+  "exclude": [
+    "../node_modules"
+  ]
+}

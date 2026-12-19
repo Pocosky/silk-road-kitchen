@@ -1,0 +1,52 @@
+@startuml
+title Silk Road Kitchen - UML Sequence Diagram (Book a Table & Pre-Order)
+skinparam backgroundColor #FDF8F0
+autonumber
+
+actor ":Guest" as Guest
+participant ":App" as App #B45309
+participant ":BookingService" as Service #306E8C
+participant ":Table" as Table #D97706
+participant ":Kitchen" as Kitchen #2F6F4E
+
+Guest -> App : chooseSlot(date, time, guests)
+activate App
+App -> Service : findFreeTable(date, time, guests)
+activate Service
+
+loop for each table with seats >= guests
+  Service -> Table : isFree(date, time)
+  activate Table
+  Table --> Service : bool (not Maintenance & |dt| >= 120m)
+  deactivate Table
+end
+
+alt table found
+  Service --> App : availableTables (best-fit sorted)
+  App --> Guest : show available table(s)
+
+  loop for each dish added to pre-order
+    Guest -> App : addDish(menuItem, quantity)
+    App -> Service : calcPreOrderSummary(cart, menu, time)
+    Service --> App : { totalUZS, prepTimeMins, kitchenStartAt }
+  end
+
+  Guest -> App : confirmBooking(name, phone, notes)
+  App -> Service : createBookingAndPreOrder(draft, cart)
+  Service -> Service : reCheckOverlap() & hasTwoHourNotice()\ngenerateCode("SRK-XXXX") & saveBookings()
+
+  Service -> Kitchen : sendPreOrder(items, qty, kitchenStartAt) [if preOrder]
+  activate Kitchen
+  Kitchen --> Service : ticket queued (Queued -> Preparing -> Ready -> Served)
+  deactivate Kitchen
+
+  Service --> App : Booking(SRK-XXXX, Confirmed)
+  App --> Guest : show receipt (SRK-XXXX, ready time)
+else no free table
+  Service --> App : suggestAlternativeTimes(+/-1h, up to 3)
+  App --> Guest : show alternative slots (cart kept)
+end
+
+deactivate Service
+deactivate App
+@enduml
